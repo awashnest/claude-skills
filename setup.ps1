@@ -20,22 +20,22 @@ if (-not (Test-Path $commandsTarget)) {
 $installed = 0
 $skipped = 0
 Get-ChildItem -Path $commandsSource -Filter "*.md" | ForEach-Object {
-    $target = Join-Path $commandsTarget $_.Name
+    $file = $_
+    $target = Join-Path $commandsTarget $file.Name
 
     # Remove existing symlink or file
     if (Test-Path $target) {
         Remove-Item $target -Force
     }
 
-    # Create symlink
+    # Create symlink (needs admin on Windows), fallback to copy
     try {
-        New-Item -ItemType SymbolicLink -Path $target -Target $_.FullName -Force | Out-Null
-        Write-Output "  Linked: $($_.Name)"
+        New-Item -ItemType SymbolicLink -Path $target -Target $file.FullName -Force -ErrorAction Stop | Out-Null
+        Write-Output "  Linked: $($file.Name)"
         $installed++
     } catch {
-        # Fallback: copy if symlinks not available (no admin)
-        Copy-Item $_.FullName $target -Force
-        Write-Output "  Copied: $($_.Name) (symlink failed, used copy)"
+        Copy-Item $file.FullName $target -Force
+        Write-Output "  Copied: $($file.Name)"
         $installed++
     }
 }
